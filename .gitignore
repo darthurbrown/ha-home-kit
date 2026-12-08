@@ -1,0 +1,4 @@
+secrets.yaml
+.storage/
+*.log
+.DS_Store

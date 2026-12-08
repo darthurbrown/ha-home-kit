@@ -1,0 +1,110 @@
+# Load card (6x2): switchable load with power + current readout and CSS-only usage bar
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __SWITCH__  switch entity
+#   __POWER__  power sensor (W)
+#   __CURRENT__  real current sensor (A), never computed
+#   __NAME__, __ICON__, __COLOR__
+#   __SUBVIEW_PATH__  path of the Consumption subview
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: tile
+entity: __SWITCH__
+name: __NAME__
+icon: __ICON__
+vertical: false
+hide_state: true
+tap_action:
+  action: toggle
+hold_action:
+  action: navigate
+  navigation_path: __SUBVIEW_PATH__
+card_mod:
+  style:
+    .: |
+      ha-card {
+        transition: background-color .2s, box-shadow .2s, transform .12s;
+        display: flex;
+        flex-direction: column;
+        -webkit-touch-callout: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-tap-highlight-color: transparent;
+        {% if is_state('__SWITCH__','on') %}background-color: {{ states('input_text.dashboard_on_shade') }} !important; box-shadow: 0 0 22px {{ states('input_text.dashboard_on_shade') }};{% endif %}
+      }
+      ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; transform: scale(0.98); }
+      ha-tile-container { flex: 1 1 auto; min-height: 0; width: 100%; -webkit-touch-callout: none !important; }
+      .content, .container { width: 100%; }
+      ha-tile-info { flex: 1 1 auto; min-width: 0; width: 100%; }
+      ha-card::after {
+        content: "";
+        pointer-events: none !important;
+        display: block;
+        flex: 0 0 32px;
+        height: 32px;
+        margin: 0 10px 8px;
+        border-radius: 16px;
+        box-sizing: border-box;
+        {% if is_state('__SWITCH__','on') %}
+        background: radial-gradient(circle 11px at calc(100% - 16px) 50%, #fff 11px, transparent 12px),
+                    color-mix(in srgb, var(--tile-color, #2196f3) 45%, transparent);
+        {% else %}
+        background: radial-gradient(circle 11px at 16px 50%, #fff 11px, transparent 12px),
+                    rgba(128,128,128,0.3);
+        {% endif %}
+      }
+    ha-tile-info$: |
+      .info {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .primary {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: baseline;
+        width: 100%;
+        font-weight: 700;
+        font-size: 0.95em;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .primary:after {
+        content: "{{ 'On' if is_state('__SWITCH__','on') else 'Off' }}";
+        font-weight: 700;
+        font-size: inherit;
+        color: inherit;
+        margin-left: auto;
+        padding-left: 8px;
+        padding-right: 2px;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+      .secondary { display: none !important; }
+      .info:after {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        white-space: pre;
+        text-align: right;
+        line-height: 1.2em;
+        font-weight: 400;
+        font-size: 0.85em;
+        padding-right: 2px;
+        content: "{% set p = states('__POWER__') %}{% set a = states('__CURRENT__') %}{% if p not in ['unknown','unavailable'] %}{{ p | float(0) | round(0) }}\0000a0W{% endif %}\00000A{% if a not in ['unknown','unavailable'] %}{{ a | float(0) | round(2) }}\0000a0A{% endif %}";
+      }
+color: __COLOR__
+grid_options:
+  columns: 6
+  rows: 2
+icon_hold_action:
+  action: navigate
+  navigation_path: __SUBVIEW_PATH__
+icon_tap_action:
+  action: toggle
+double_tap_action:
+  action: navigate
+  navigation_path: __SUBVIEW_PATH__
+icon_double_tap_action:
+  action: navigate
+  navigation_path: __SUBVIEW_PATH__

@@ -1,0 +1,54 @@
+# Room navigation button (3x2, frosted, navigate only)
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __NAME__  label
+#   __ICON__  mdi icon
+#   __NAV_PATH__  dashboard path, e.g. /my-dashboard/kitchen
+#   __TINT_RGB__ / __BORDER_RGB__ / __ICON_RGB__  e.g. orange: 255,152,0 / 255,189,92 / 255,189,92
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: button
+name: __NAME__
+icon: __ICON__
+show_name: true
+show_icon: true
+tap_action:
+  action: navigate
+  navigation_path: __NAV_PATH__
+hold_action:
+  action: navigate
+  navigation_path: __NAV_PATH__
+double_tap_action:
+  action: navigate
+  navigation_path: __NAV_PATH__
+grid_options:
+  columns: 3
+  rows: 2
+card_mod:
+  style: |
+    ha-card {
+      background: linear-gradient(rgba(__TINT_RGB__,0.25), rgba(__TINT_RGB__,0.25)), rgba(10,12,18,0.78) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(__BORDER_RGB__,0.70);
+      border-radius: 20px;
+      --mdc-icon-size: 42px;
+      color: #fff;
+      transition: background-color .15s, transform .12s, box-shadow .2s;
+    }
+    ha-card .name, ha-card {
+      color: #fff !important;
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    ha-card ha-state-icon,
+    ha-card ha-icon,
+    ha-card ha-svg-icon,
+    ha-card .icon {
+      color: rgb(__ICON_RGB__) !important;
+      --icon-primary-color: rgb(__ICON_RGB__) !important;
+      --mdc-icon-primary-color: rgb(__ICON_RGB__) !important;
+    }
+    ha-card:active {
+      background-color: {{ states('input_text.dashboard_press_shade') }} !important;
+      transform: scale(0.98);
+    }

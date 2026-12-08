@@ -1,0 +1,57 @@
+# Wake-up alarm STOP button (6x3, shows only while the alarm is ringing)
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   No placeholders. Requires input_boolean.wakeup_alarm_ringing and script.wakeup_alarm_stop from packages/wakeup_alarm.
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: conditional
+conditions:
+  - entity: input_boolean.wakeup_alarm_ringing
+    state: "on"
+grid_options:
+  columns: 6
+  rows: 3
+card:
+  type: button
+  name: Stop
+  icon: mdi:alarm-off
+  show_name: true
+  show_icon: true
+  tap_action:
+    action: perform-action
+    perform_action: script.wakeup_alarm_stop
+    confirmation: false
+  hold_action:
+    action: none
+  double_tap_action:
+    action: none
+  card_mod:
+    style: |
+      ha-card {
+        background: linear-gradient(rgba(244,67,54,0.25), rgba(244,67,54,0.25)), rgba(10,12,18,0.78) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,122,112,0.70);
+        border-radius: 20px;
+        --mdc-icon-size: 48px;
+        color: #fff;
+        transition: background-color .15s, transform .12s, box-shadow .2s;
+      }
+      ha-card .name, ha-card {
+        color: #fff !important;
+        font-weight: 700;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        font-size: 22px;
+        white-space: normal;
+      }
+      ha-card ha-state-icon,
+      ha-card ha-icon,
+      ha-card ha-svg-icon,
+      ha-card .icon {
+        color: rgb(255,122,112) !important;
+        --icon-primary-color: rgb(255,122,112) !important;
+        --mdc-icon-primary-color: rgb(255,122,112) !important;
+      }
+      ha-card:active {
+        background-color: {{ states('input_text.dashboard_press_shade') }} !important;
+        transform: scale(0.98);
+      }

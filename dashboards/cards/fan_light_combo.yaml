@@ -1,0 +1,836 @@
+# Fan + light combo card (6x4): outer mod-card shell around a vertical-stack of two tiles
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __FAN_ENTITY__  fan entity
+#   __LIGHT_ENTITY__  the fan's light entity
+#   __FAN_NAME__ / __LIGHT_NAME__  row titles
+#   __FAN_ICON__ / __LIGHT_ICON__  mdi icons
+#   __TINT_RGB__ / __BORDER_RGB__ / __ICON_RGB__  as in the dimmable tile
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: "custom:mod-card"
+grid_options:
+  columns: 6
+  rows: 4
+card_mod:
+  style:
+    ".": |
+      ha-card {
+        transition: background-color .2s, box-shadow .2s;
+        background: linear-gradient(rgba(__TINT_RGB__,0.25), rgba(__TINT_RGB__,0.25)), rgba(10,12,18,0.78) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(__BORDER_RGB__,0.70);
+        border-radius: var(--ha-card-border-radius, 12px);
+        color: #fff;
+        overflow: visible;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        --ha-card-border-width: 0;
+        --stack-card-gap: 0px;
+        --vertical-stack-card-gap: 0px;
+        {% if is_state('__FAN_ENTITY__','on') or is_state('__LIGHT_ENTITY__','on') %}background-color: {{ states('input_text.dashboard_on_shade') }} !important; box-shadow: 0 0 22px {{ states('input_text.dashboard_on_shade') }}{% endif %}
+      }
+      :host {
+        display: block;
+        height: 100%;
+        overflow: visible;
+      }
+    "hui-vertical-stack-card$":
+      ".": |
+        #root {
+          gap: 0 !important;
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          overflow: visible !important;
+        }
+        #root > * {
+          margin: 0 !important;
+          flex: 1 1 auto;
+          min-height: min-content;
+          overflow: visible !important;
+        }
+      "hui-card:nth-child(1) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 20px;
+          --tile-info-primary-font-size: 20px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 20px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__FAN_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set p = state_attr('__FAN_ENTITY__','percentage') %}{% if is_state('__FAN_ENTITY__','on') and p is not none %}{{ p | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "hui-card:nth-child(1) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+      "hui-card:nth-of-type(1) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 20px;
+          --tile-info-primary-font-size: 20px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 20px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__FAN_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set p = state_attr('__FAN_ENTITY__','percentage') %}{% if is_state('__FAN_ENTITY__','on') and p is not none %}{{ p | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "hui-card:nth-of-type(1) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+      "#root > hui-card:nth-child(1) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 20px;
+          --tile-info-primary-font-size: 20px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 20px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__FAN_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set p = state_attr('__FAN_ENTITY__','percentage') %}{% if is_state('__FAN_ENTITY__','on') and p is not none %}{{ p | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "#root > hui-card:nth-child(1) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+      "hui-card:nth-child(2) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 16px;
+          --tile-info-primary-font-size: 16px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 16px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__LIGHT_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set b = state_attr('__LIGHT_ENTITY__','brightness') %}{% if is_state('__LIGHT_ENTITY__','on') and b is not none %}{{ (b | int(0) / 255 * 100) | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "hui-card:nth-child(2) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+      "hui-card:nth-of-type(2) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 16px;
+          --tile-info-primary-font-size: 16px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 16px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__LIGHT_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set b = state_attr('__LIGHT_ENTITY__','brightness') %}{% if is_state('__LIGHT_ENTITY__','on') and b is not none %}{{ (b | int(0) / 255 * 100) | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "hui-card:nth-of-type(2) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+      "#root > hui-card:nth-child(2) hui-tile-card$ ha-tile-info$": |
+        :host {
+          --ha-tile-info-primary-font-size: 16px;
+          --tile-info-primary-font-size: 16px;
+          --ha-tile-info-primary-font-weight: 700;
+          --tile-info-primary-font-weight: 700;
+          --ha-tile-info-primary-line-height: 1.2;
+          --tile-info-primary-line-height: 1.2;
+          overflow: visible !important;
+        }
+        .info {
+          position: relative;
+          overflow: visible !important;
+          width: 100%;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .primary {
+          display: flex !important;
+          justify-content: space-between;
+          align-items: baseline;
+          width: 100%;
+          font-weight: 700 !important;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          font-size: 16px !important;
+          white-space: nowrap;
+          min-width: 0;
+        }
+        .primary span,
+        .primary [part="primary"] {
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          width: auto;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .primary:after {
+          content: "{{ 'On' if is_state('__LIGHT_ENTITY__','on') else 'Off' }}";
+          font-weight: 700;
+          font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+          color: inherit;
+          margin-left: auto;
+          padding-left: 8px;
+          padding-right: 2px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .secondary { display: none !important; }
+        .info:after {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          display: block;
+          width: 100%;
+          box-sizing: border-box;
+          white-space: pre;
+          text-align: right;
+          line-height: 1.2em;
+          font-weight: 400;
+          font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+          padding-right: 2px;
+          color: #fff !important;
+          text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+          content: "{% set b = state_attr('__LIGHT_ENTITY__','brightness') %}{% if is_state('__LIGHT_ENTITY__','on') and b is not none %}{{ (b | int(0) / 255 * 100) | round(0) | int }}\0000a0%{% endif %}";
+        }
+      "#root > hui-card:nth-child(2) hui-tile-card$ ha-tile-container$": |
+        .content {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          overflow: visible !important;
+          padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+        }
+        ha-tile-info {
+          overflow: visible !important;
+        }
+card:
+  type: vertical-stack
+  cards:
+    - type: tile
+      entity: __FAN_ENTITY__
+      name: __FAN_NAME__
+      icon: __FAN_ICON__
+      vertical: false
+      hide_state: true
+      features:
+        - type: fan-speed
+          style: slider
+      features_position: bottom
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+      icon_tap_action:
+        action: toggle
+      icon_hold_action:
+        action: more-info
+      double_tap_action:
+        action: more-info
+      icon_double_tap_action:
+        action: more-info
+      color: __COLOR__
+      card_mod:
+        style:
+          ".": |
+            ha-card {
+              overflow: visible !important;
+              transition: background-color .2s;
+              display: flex;
+              flex-direction: column;
+              -webkit-touch-callout: none !important;
+              -webkit-user-select: none !important;
+              user-select: none !important;
+              -webkit-tap-highlight-color: transparent;
+              background: transparent !important;
+              background-color: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+              backdrop-filter: none !important;
+              -webkit-backdrop-filter: none !important;
+              --ha-card-background: transparent;
+              --ha-card-border-width: 0;
+              --ha-card-box-shadow: none;
+              border-radius: 0 !important;
+              color: #fff;
+              --ha-tile-info-primary-font-size: 20px;
+              --ha-tile-info-primary-font-weight: 700;
+              --ha-tile-info-primary-line-height: 1.2;
+              --tile-info-primary-font-size: 20px;
+              --tile-info-primary-font-weight: 700;
+              --tile-info-primary-line-height: 1.2;
+            }
+            ha-card ha-state-icon,
+            ha-card ha-icon,
+            ha-card ha-svg-icon,
+            ha-card .icon {
+              color: rgb(__ICON_RGB__) !important;
+              --icon-primary-color: rgb(__ICON_RGB__) !important;
+              --mdc-icon-primary-color: rgb(__ICON_RGB__) !important;
+              {% if is_state('__FAN_ENTITY__','on') %}filter: drop-shadow(0 0 8px rgb(__ICON_RGB__));{% endif %}
+            }
+            ha-card .name {
+              color: #fff !important;
+              font-weight: 700;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+            }
+            ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; }
+            ha-tile-container { flex: 1 1 auto; min-height: 0; width: 100%; -webkit-touch-callout: none !important; }
+            .content, .container { width: 100%; }
+            ha-tile-info { flex: 1 1 auto; min-width: 0; width: 100%; }
+            hui-card-features {
+              width: 100%;
+              flex: 0 0 auto;
+              padding: 0 8px 2px !important;
+              box-sizing: border-box;
+              --feature-color: rgb(__ICON_RGB__);
+            }
+          "ha-tile-info$": |
+            :host {
+              --ha-tile-info-primary-font-size: 20px;
+              --tile-info-primary-font-size: 20px;
+              --ha-tile-info-primary-font-weight: 700;
+              --tile-info-primary-font-weight: 700;
+              --ha-tile-info-primary-line-height: 1.2;
+              --tile-info-primary-line-height: 1.2;
+              overflow: visible !important;
+            }
+            .info {
+              position: relative;
+              overflow: visible !important;
+              width: 100%;
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+            }
+            .primary {
+              display: flex !important;
+              justify-content: space-between;
+              align-items: baseline;
+              width: 100%;
+              font-weight: 700 !important;
+              color: #fff !important;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+              font-size: 20px !important;
+              white-space: nowrap;
+              min-width: 0;
+            }
+            .primary span,
+            .primary [part="primary"] {
+              font-size: inherit !important;
+              font-weight: inherit !important;
+              width: auto;
+              flex: 1 1 auto;
+              min-width: 0;
+            }
+            .primary:after {
+              content: "{{ 'On' if is_state('__FAN_ENTITY__','on') else 'Off' }}";
+              font-weight: 700;
+              font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+              color: inherit;
+              margin-left: auto;
+              padding-left: 8px;
+              padding-right: 2px;
+              flex: 0 0 auto;
+              white-space: nowrap;
+            }
+            .secondary { display: none !important; }
+            .info:after {
+              position: absolute;
+              top: 100%;
+              left: 0;
+              display: block;
+              width: 100%;
+              box-sizing: border-box;
+              white-space: pre;
+              text-align: right;
+              line-height: 1.2em;
+              font-weight: 400;
+              font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+              padding-right: 2px;
+              color: #fff !important;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+              content: "{% set p = state_attr('__FAN_ENTITY__','percentage') %}{% if is_state('__FAN_ENTITY__','on') and p is not none %}{{ p | round(0) | int }}\0000a0%{% endif %}";
+            }
+          "ha-tile-container$": |
+            .content {
+              display: flex !important;
+              flex-direction: row !important;
+              align-items: center !important;
+              overflow: visible !important;
+              padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+            }
+            ha-tile-info {
+              overflow: visible !important;
+            }
+    - type: tile
+      entity: __LIGHT_ENTITY__
+      name: __LIGHT_NAME__
+      icon: __LIGHT_ICON__
+      vertical: false
+      hide_state: true
+      features:
+        - type: light-brightness
+      features_position: bottom
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+      icon_tap_action:
+        action: toggle
+      icon_hold_action:
+        action: more-info
+      double_tap_action:
+        action: more-info
+      icon_double_tap_action:
+        action: more-info
+      color: __COLOR__
+      card_mod:
+        style:
+          ".": |
+            ha-card {
+              overflow: visible !important;
+              transition: background-color .2s;
+              display: flex;
+              flex-direction: column;
+              -webkit-touch-callout: none !important;
+              -webkit-user-select: none !important;
+              user-select: none !important;
+              -webkit-tap-highlight-color: transparent;
+              background: transparent !important;
+              background-color: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+              backdrop-filter: none !important;
+              -webkit-backdrop-filter: none !important;
+              --ha-card-background: transparent;
+              --ha-card-border-width: 0;
+              --ha-card-box-shadow: none;
+              border-radius: 0 !important;
+              color: #fff;
+              --ha-tile-info-primary-font-size: 16px;
+              --ha-tile-info-primary-font-weight: 700;
+              --ha-tile-info-primary-line-height: 1.2;
+              --tile-info-primary-font-size: 16px;
+              --tile-info-primary-font-weight: 700;
+              --tile-info-primary-line-height: 1.2;
+              padding-top: 0 !important;
+            }
+            ha-card ha-state-icon,
+            ha-card ha-icon,
+            ha-card ha-svg-icon,
+            ha-card .icon {
+              color: rgb(__ICON_RGB__) !important;
+              --icon-primary-color: rgb(__ICON_RGB__) !important;
+              --mdc-icon-primary-color: rgb(__ICON_RGB__) !important;
+              {% if is_state('__LIGHT_ENTITY__','on') %}filter: drop-shadow(0 0 8px rgb(__ICON_RGB__));{% endif %}
+            }
+            ha-card .name {
+              color: #fff !important;
+              font-weight: 700;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+            }
+            ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; }
+            ha-tile-container { flex: 1 1 auto; min-height: 0; width: 100%; -webkit-touch-callout: none !important; }
+            .content, .container { width: 100%; }
+            ha-tile-info { flex: 1 1 auto; min-width: 0; width: 100%; }
+            hui-card-features {
+              width: 100%;
+              flex: 0 0 auto;
+              padding: 0 8px 8px !important;
+              box-sizing: border-box;
+              --feature-color: rgb(__ICON_RGB__);
+            }
+          "ha-tile-info$": |
+            :host {
+              --ha-tile-info-primary-font-size: 16px;
+              --tile-info-primary-font-size: 16px;
+              --ha-tile-info-primary-font-weight: 700;
+              --tile-info-primary-font-weight: 700;
+              --ha-tile-info-primary-line-height: 1.2;
+              --tile-info-primary-line-height: 1.2;
+              overflow: visible !important;
+            }
+            .info {
+              position: relative;
+              overflow: visible !important;
+              width: 100%;
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+            }
+            .primary {
+              display: flex !important;
+              justify-content: space-between;
+              align-items: baseline;
+              width: 100%;
+              font-weight: 700 !important;
+              color: #fff !important;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+              font-size: 16px !important;
+              white-space: nowrap;
+              min-width: 0;
+            }
+            .primary span,
+            .primary [part="primary"] {
+              font-size: inherit !important;
+              font-weight: inherit !important;
+              width: auto;
+              flex: 1 1 auto;
+              min-width: 0;
+            }
+            .primary:after {
+              content: "{{ 'On' if is_state('__LIGHT_ENTITY__','on') else 'Off' }}";
+              font-weight: 700;
+              font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+              color: inherit;
+              margin-left: auto;
+              padding-left: 8px;
+              padding-right: 2px;
+              flex: 0 0 auto;
+              white-space: nowrap;
+            }
+            .secondary { display: none !important; }
+            .info:after {
+              position: absolute;
+              top: 100%;
+              left: 0;
+              display: block;
+              width: 100%;
+              box-sizing: border-box;
+              white-space: pre;
+              text-align: right;
+              line-height: 1.2em;
+              font-weight: 400;
+              font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+              padding-right: 2px;
+              color: #fff !important;
+              text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+              content: "{% set b = state_attr('__LIGHT_ENTITY__','brightness') %}{% if is_state('__LIGHT_ENTITY__','on') and b is not none %}{{ (b | int(0) / 255 * 100) | round(0) | int }}\0000a0%{% endif %}";
+            }
+          "ha-tile-container$": |
+            .content {
+              display: flex !important;
+              flex-direction: row !important;
+              align-items: center !important;
+              overflow: visible !important;
+              padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+            }
+            ha-tile-info {
+              overflow: visible !important;
+            }

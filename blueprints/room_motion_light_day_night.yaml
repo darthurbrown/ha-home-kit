@@ -1,0 +1,170 @@
+blueprint:
+  name: Room motion light with day/night brightness
+  description: |
+    Turns a light on when a motion sensor fires, at one brightness during the day and a
+    dimmer one during a night window, then turns it off after the room has been clear for a
+    delay. Built for a bathroom with a battery BLE motion sensor, but it works for any room.
+
+
+    **How it works**
+
+    1. Motion goes from off to on. If the light is off, turn it on at the night brightness
+    inside the night window, otherwise at the day brightness, and set the helper flag.
+
+    2. If the light was already on (wall switch, another automation), it is left alone and
+    the flag is not set.
+
+    3. When the sensor has been clear for the off delay and the flag is on, turn the light
+    off and clear the flag.
+
+    4. The flag is also cleared whenever the light turns off by any means, so a light you
+    turned on by hand is never switched off by motion.
+
+
+    Note that many battery sensors have their own "blind time" (for example 30 to 600 s on
+    a Shelly BLU Motion) before they report motion as cleared. That time is added on top of
+    your off delay.
+
+
+    The night window can cross midnight (for example 22:00 to 06:00).
+  domain: automation
+  author: David A Brown
+  input:
+    motion_sensor:
+      name: Motion sensor
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    room_light:
+      name: Light
+      description: The light to control. It must support brightness.
+      selector:
+        entity:
+          filter:
+            - domain: light
+    auto_on_flag:
+      name: Motion-turned-it-on flag
+      description: An input_boolean helper dedicated to this automation (Settings > Devices & services > Helpers > Toggle).
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    day_brightness:
+      name: Day brightness
+      default: 75
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    night_brightness:
+      name: Night brightness
+      default: 35
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    night_start:
+      name: Night window starts
+      default: "00:00:00"
+      selector:
+        time:
+    night_end:
+      name: Night window ends
+      default: "06:00:00"
+      selector:
+        time:
+    off_delay:
+      name: Off delay
+      description: How long the room must be clear before the light turns off.
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
+
+mode: restart
+
+variables:
+  day_brightness: !input day_brightness
+  night_brightness: !input night_brightness
+
+triggers:
+  - trigger: state
+    entity_id: !input motion_sensor
+    from: "off"
+    to: "on"
+    id: motion_on
+  - trigger: state
+    entity_id: !input motion_sensor
+    to: "off"
+    for: !input off_delay
+    id: no_motion
+  - trigger: state
+    entity_id: !input room_light
+    to: "off"
+    id: light_off
+
+conditions: []
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: motion_on
+        sequence:
+          - if:
+              - condition: state
+                entity_id: !input room_light
+                state: "off"
+            then:
+              - choose:
+                  - conditions:
+                      - condition: time
+                        after: !input night_start
+                        before: !input night_end
+                    sequence:
+                      - action: light.turn_on
+                        target:
+                          entity_id: !input room_light
+                        data:
+                          brightness_pct: "{{ night_brightness | int }}"
+                default:
+                  - action: light.turn_on
+                    target:
+                      entity_id: !input room_light
+                    data:
+                      brightness_pct: "{{ day_brightness | int }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input auto_on_flag
+      - conditions:
+          - condition: trigger
+            id: no_motion
+        sequence:
+          - if:
+              - condition: state
+                entity_id: !input auto_on_flag
+                state: "on"
+            then:
+              - if:
+                  - condition: state
+                    entity_id: !input room_light
+                    state: "on"
+                then:
+                  - action: light.turn_off
+                    target:
+                      entity_id: !input room_light
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input auto_on_flag
+      - conditions:
+          - condition: trigger
+            id: light_off
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input auto_on_flag

@@ -1,0 +1,162 @@
+# Dimmable light tile (6x2, frosted, real brightness slider)
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __ENTITY__  light entity, e.g. light.under_cabinet
+#   __NAME__  card title
+#   __ICON__  mdi icon, e.g. mdi:led-strip-variant
+#   __TINT_RGB__  R,G,B for the 0.25 frost tint (amber: 255,193,7)
+#   __BORDER_RGB__  R,G,B for the 1px border at 0.70 opacity (amber: 255,216,99)
+#   __ICON_RGB__  R,G,B for the icon + on-glow (amber: 255,216,99)
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: tile
+entity: __ENTITY__
+name: __NAME__
+icon: __ICON__
+vertical: false
+hide_state: true
+features:
+  - type: light-brightness
+features_position: bottom
+tap_action:
+  action: toggle
+hold_action:
+  action: more-info
+icon_tap_action:
+  action: toggle
+icon_hold_action:
+  action: more-info
+double_tap_action:
+  action: more-info
+icon_double_tap_action:
+  action: more-info
+card_mod:
+  style:
+    .: |
+      ha-card {
+        transition: background-color .2s, box-shadow .2s, transform .12s;
+        display: flex;
+        flex-direction: column;
+        -webkit-touch-callout: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-tap-highlight-color: transparent;
+        background: linear-gradient(rgba(__TINT_RGB__,0.25), rgba(__TINT_RGB__,0.25)), rgba(10,12,18,0.78) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(__BORDER_RGB__,0.70);
+        color: #fff;
+        --ha-tile-info-primary-font-size: 20px;
+        --ha-tile-info-primary-font-weight: 700;
+        --ha-tile-info-primary-line-height: 1.2;
+        --tile-info-primary-font-size: 20px;
+        --tile-info-primary-font-weight: 700;
+        --tile-info-primary-line-height: 1.2;
+        {% if is_state('__ENTITY__','on') %}background-color: {{ states('input_text.dashboard_on_shade') }} !important; box-shadow: 0 0 22px {{ states('input_text.dashboard_on_shade') }};{% endif %}
+      }
+      ha-card ha-state-icon,
+      ha-card ha-icon,
+      ha-card ha-svg-icon,
+      ha-card .icon {
+        color: rgb(__ICON_RGB__) !important;
+        --icon-primary-color: rgb(__ICON_RGB__) !important;
+        --mdc-icon-primary-color: rgb(__ICON_RGB__) !important;
+        {% if is_state('__ENTITY__','on') %}filter: drop-shadow(0 0 8px rgb(__ICON_RGB__));{% endif %}
+      }
+      ha-card .name {
+        color: #fff !important;
+        font-weight: 700;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      }
+      ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; transform: scale(0.98); }
+      ha-tile-container { flex: 1 1 auto; min-height: 0; width: 100%; -webkit-touch-callout: none !important; }
+      .content, .container { width: 100%; }
+      ha-tile-info { flex: 1 1 auto; min-width: 0; width: 100%; }
+      hui-card-features {
+        width: 100%;
+        flex: 0 0 auto;
+        padding: 0 8px 6px !important;
+        box-sizing: border-box;
+        --feature-color: rgb(__ICON_RGB__);
+      }
+    ha-tile-container$: |
+      .content {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        overflow: visible !important;
+        padding-bottom: calc(var(--ha-font-size-m) * 1.0625 * 1.2) !important;
+      }
+      ha-tile-info {
+        overflow: visible !important;
+      }
+    ha-tile-info$: |
+      :host {
+        --ha-tile-info-primary-font-size: 20px;
+        --tile-info-primary-font-size: 20px;
+        --ha-tile-info-primary-font-weight: 700;
+        --tile-info-primary-font-weight: 700;
+        --ha-tile-info-primary-line-height: 1.2;
+        --tile-info-primary-line-height: 1.2;
+        overflow: visible !important;
+      }
+      .info {
+        position: relative;
+        overflow: visible !important;
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .primary {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: baseline;
+        width: 100%;
+        font-weight: 700 !important;
+        color: #fff !important;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        font-size: 20px !important;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .primary span,
+      .primary [part="primary"] {
+        font-size: inherit !important;
+        font-weight: inherit !important;
+        width: auto;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .primary:after {
+        content: "{{ 'On' if is_state('__ENTITY__','on') else 'Off' }}";
+        font-weight: 700;
+        font-size: calc(var(--ha-font-size-m) * 1.1875) !important;
+        color: inherit;
+        margin-left: auto;
+        padding-left: 8px;
+        padding-right: 2px;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+      .secondary { display: none !important; }
+      .info:after {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        white-space: pre;
+        text-align: right;
+        line-height: 1.2em;
+        font-weight: 400;
+        font-size: calc(var(--ha-font-size-m) * 1.0625) !important;
+        padding-right: 2px;
+        color: #fff !important;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        content: "{% set b = state_attr('__ENTITY__','brightness') %}{% if is_state('__ENTITY__','on') and b is not none %}{{ (b | int(0) / 255 * 100) | round(0) | int }}\0000a0%{% endif %}";
+      }
+color: __COLOR__
+grid_options:
+  columns: 6
+  rows: 2

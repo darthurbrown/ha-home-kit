@@ -1,0 +1,88 @@
+# Small frosted navigation / Back button (3x1)
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __NAME__  short label, e.g. Back
+#   __ICON__  mdi icon, e.g. mdi:arrow-left
+#   __NAV_PATH__  dashboard path to go to
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+type: button
+name: __NAME__
+icon: __ICON__
+show_name: true
+show_icon: true
+tap_action:
+  action: navigate
+  navigation_path: __NAV_PATH__
+hold_action:
+  action: navigate
+  navigation_path: __NAV_PATH__
+grid_options:
+  columns: 3
+  rows: 1
+card_mod:
+  style: |
+    :host { height: 28px !important; min-height: 28px !important; align-self: start; }
+    ha-card {
+      background: linear-gradient(rgba(3,169,244,0.25), rgba(3,169,244,0.25)), rgba(10,12,18,0.78) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(84,202,255,1);
+      transition: background-color .15s, transform .12s, box-shadow .2s;
+      border-radius: 20px;
+      --mdc-icon-size: 21px;
+      height: 28px !important;
+      min-height: 28px !important;
+      max-height: 28px !important;
+      padding: 0 10px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 6px;
+      box-sizing: border-box;
+      text-align: left;
+      overflow: hidden;
+      font-size: 14px;
+      line-height: 1;
+      font-weight: 700;
+      color: #fff !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; transform: scale(0.98); }
+    ha-card ha-state-icon,
+    ha-card ha-icon,
+    ha-card ha-svg-icon,
+    ha-card .icon {
+      color: rgb(84,202,255) !important;
+      --icon-primary-color: rgb(84,202,255) !important;
+      --mdc-icon-primary-color: rgb(84,202,255) !important;
+    }
+    ha-state-icon {
+      color: rgb(84,202,255) !important;
+      --icon-primary-color: rgb(84,202,255) !important;
+      --mdc-icon-primary-color: rgb(84,202,255) !important;
+      width: 21px !important;
+      height: 21px !important;
+      max-width: 21px !important;
+      max-height: 21px !important;
+      flex: 0 0 21px;
+      --mdc-icon-size: 21px !important;
+      margin: 0 !important;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    ha-state-icon + span {
+      margin: 0 !important;
+      margin-top: 0 !important;
+      line-height: 1 !important;
+      white-space: nowrap;
+      font-weight: 700;
+      overflow: visible;
+      color: #fff !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    :host(:active) ha-state-icon,
+    ha-card:focus-visible ha-state-icon { transform: none !important; }

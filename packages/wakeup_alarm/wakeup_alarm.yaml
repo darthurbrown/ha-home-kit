@@ -1,0 +1,625 @@
+# Wake-up alarm package for Home Assistant + a Sonos speaker
+#
+# Features
+#   - Weekday and weekend alarm times
+#   - Fade-in: music volume (and optional bedroom lights) ramp up over a couple of minutes
+#   - Skip tomorrow (one morning only, without touching the schedule)
+#   - "Tomorrow Only" one-time alarm that clears itself
+#   - Stop and Snooze (scripts, iPhone notification buttons, and pausing the speaker snoozes)
+#
+# Install
+#   1. Enable packages in configuration.yaml:
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   2. Copy this folder to config/packages/wakeup_alarm/ (or just this file to config/packages/).
+#   3. Find/replace the placeholders listed in README.md (speaker, lights, notify service, TTS engine).
+#   4. Check configuration, restart Home Assistant, then fill in the helpers on a dashboard.
+#
+# Placeholders to replace:
+#   media_player.bedroom_speaker       your Sonos speaker
+#   light.bedroom_lamp_left / _right   optional lights for the sunrise ramp
+#   notify.mobile_app_your_phone       your phone's notify service
+#   tts.your_tts_engine                optional, used for the spoken greeting
+#   "Your Sonos Favorite"              default value of the music helper (a Sonos favorite name)
+
+# --------------------------------------------------------------------------- helpers
+input_boolean:
+  wakeup_alarm_enabled:
+    name: Wake-up Alarm Enabled
+    icon: mdi:alarm
+  wakeup_alarm_skip_tomorrow:
+    name: Wake-up Alarm Skip Tomorrow
+    icon: mdi:alarm-off
+  wakeup_alarm_ringing:
+    name: Wake-up Alarm Ringing
+    icon: mdi:bell-ring
+  wakeup_alarm_once_enabled:
+    name: Wake-up Alarm Tomorrow Only
+    icon: mdi:alarm-plus
+
+input_datetime:
+  wakeup_alarm_weekday:
+    name: Wake-up Alarm Weekday
+    has_date: false
+    has_time: true
+    initial: "07:00:00"
+    icon: mdi:calendar-clock
+  wakeup_alarm_weekend:
+    name: Wake-up Alarm Weekend
+    has_date: false
+    has_time: true
+    initial: "08:00:00"
+    icon: mdi:calendar-clock
+  wakeup_alarm_once_time:
+    name: Wake-up Alarm Tomorrow Only Time
+    has_date: false
+    has_time: true
+    initial: "06:00:00"
+    icon: mdi:clock-plus-outline
+
+input_number:
+  wakeup_alarm_volume_start:
+    name: Wake-up Alarm Volume Start
+    min: 1
+    max: 50
+    step: 1
+    mode: box
+    unit_of_measurement: "%"
+    initial: 8
+    icon: mdi:volume-low
+  wakeup_alarm_volume_final:
+    name: Wake-up Alarm Volume Final
+    min: 5
+    max: 100
+    step: 5
+    mode: box
+    unit_of_measurement: "%"
+    initial: 20
+    icon: mdi:volume-high
+  wakeup_alarm_snooze_minutes:
+    name: Wake-up Alarm Snooze Minutes
+    min: 1
+    max: 30
+    step: 1
+    mode: box
+    unit_of_measurement: min
+    initial: 9
+    icon: mdi:timer-sand
+
+input_text:
+  # A Sonos favorite name, a Sonos favorite id (starts with FV:), a stream/media URL, or a
+  # media-source:// id. Leave empty for no music (greeting only).
+  wakeup_alarm_music:
+    name: Wake-up Alarm Music
+    max: 255
+    initial: "Your Sonos Favorite"
+    icon: mdi:music
+  # Internal: the calendar date the one-time alarm is armed for. Do not edit by hand.
+  wakeup_alarm_once_date:
+    name: Wake-up Alarm Once Date
+    max: 16
+    icon: mdi:calendar
+
+timer:
+  wakeup_alarm_snooze:
+    name: Wake-up Alarm Snooze
+    duration: "00:09:00"
+    icon: mdi:timer-sand
+
+# --------------------------------------------------------------------------- scripts
+script:
+  wakeup_alarm:
+    alias: Wake-up Alarm
+    icon: mdi:alarm
+    mode: restart
+    description: >-
+      Notify the phone, un-group the speaker, start the music at the start volume and fade it
+      up (lights ramp too, if configured), then speak a short greeting.
+    variables:
+      speaker: media_player.bedroom_speaker
+      # Leave the list empty ([]) to skip the light ramp.
+      lights:
+        - light.bedroom_lamp_left
+        - light.bedroom_lamp_right
+      fade_steps: 12
+      fade_step_seconds: 10
+      light_end_pct: 70
+      light_kelvin: 2500
+      # Leave empty ("") to skip the spoken greeting.
+      tts_engine: tts.your_tts_engine
+      # Optional weather entity used in the greeting. Leave empty to skip.
+      weather_entity: ""
+    sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.wakeup_alarm_ringing
+      - action: timer.cancel
+        target:
+          entity_id: timer.wakeup_alarm_snooze
+        continue_on_error: true
+      - action: notify.mobile_app_your_phone
+        data:
+          title: Wake-up Alarm
+          message: "Good morning. It's {{ now().strftime('%-I:%M %p') }}."
+          data:
+            push:
+              interruption-level: time-sensitive
+            tag: wakeup-alarm
+            actions:
+              - action: WAKEUP_ALARM_STOP
+                title: Stop
+                destructive: true
+              - action: WAKEUP_ALARM_SNOOZE
+                title: Snooze
+        continue_on_error: true
+      - action: media_player.unjoin
+        target:
+          entity_id: "{{ speaker }}"
+        continue_on_error: true
+      - action: media_player.volume_mute
+        target:
+          entity_id: "{{ speaker }}"
+        data:
+          is_volume_muted: false
+        continue_on_error: true
+      - action: media_player.volume_set
+        target:
+          entity_id: "{{ speaker }}"
+        data:
+          volume_level: "{{ (states('input_number.wakeup_alarm_volume_start') | float(8)) / 100 }}"
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.wakeup_alarm_music') | trim | length > 0 }}"
+        then:
+          - action: media_player.play_media
+            target:
+              entity_id: "{{ speaker }}"
+            data:
+              media_content_id: "{{ states('input_text.wakeup_alarm_music') | trim }}"
+              media_content_type: >-
+                {% set m = states('input_text.wakeup_alarm_music') | trim -%}
+                {{ 'favorite_item_id' if m.startswith('FV:') else ('music' if m.startswith(('http://','https://','x-','media-source://')) else 'favorite') }}
+            continue_on_error: true
+          - delay:
+              seconds: 2
+          - action: media_player.shuffle_set
+            target:
+              entity_id: "{{ speaker }}"
+            data:
+              shuffle: true
+            continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ lights | length > 0 }}"
+        then:
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lights }}"
+            data:
+              brightness_pct: 1
+              color_temp_kelvin: "{{ light_kelvin }}"
+            continue_on_error: true
+      # Fade: volume goes from start to final, lights from 1% to light_end_pct.
+      - repeat:
+          count: "{{ fade_steps }}"
+          sequence:
+            - delay:
+                seconds: "{{ fade_step_seconds }}"
+            - action: media_player.volume_set
+              target:
+                entity_id: "{{ speaker }}"
+              data:
+                volume_level: >-
+                  {% set s = states('input_number.wakeup_alarm_volume_start') | float(8) %}
+                  {% set f = states('input_number.wakeup_alarm_volume_final') | float(20) %}
+                  {{ (s + (f - s) * repeat.index / fade_steps) / 100 }}
+              continue_on_error: true
+            - if:
+                - condition: template
+                  value_template: "{{ lights | length > 0 }}"
+              then:
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ lights }}"
+                  data:
+                    brightness_pct: "{{ (1 + (light_end_pct - 1) * repeat.index / fade_steps) | int }}"
+                    color_temp_kelvin: "{{ light_kelvin }}"
+                  continue_on_error: true
+      - variables:
+          greeting: >-
+            {% set t = now().strftime('%-I:%M %p') %}
+            {% set wx = '' %}
+            {% if weather_entity %}
+              {% set temp = state_attr(weather_entity, 'temperature') %}
+              {% set cond = states(weather_entity) %}
+              {% if temp is not none %}
+                {% set wx = " It's " ~ (temp | float(0) | round(0) | int) ~ ' degrees' %}
+                {% if cond not in ['unknown', 'unavailable', ''] %}
+                  {% set wx = wx ~ ' and ' ~ cond.replace('-', ' ').replace('_', ' ') %}
+                {% endif %}
+                {% set wx = wx ~ '.' %}
+              {% endif %}
+            {% endif %}
+            Good morning. It's {{ t }}.{{ wx }}
+      - if:
+          - condition: template
+            value_template: "{{ tts_engine | length > 0 and states(tts_engine) not in ['unavailable', 'unknown'] }}"
+        then:
+          - action: media_player.play_media
+            target:
+              entity_id: "{{ speaker }}"
+            data:
+              media_content_id: "media-source://tts/{{ tts_engine }}?message={{ greeting | trim | urlencode }}&cache=false"
+              media_content_type: music
+              announce: true
+              extra:
+                volume: "{{ states('input_number.wakeup_alarm_volume_final') | int(20) }}"
+            continue_on_error: true
+
+  wakeup_alarm_stop:
+    alias: Wake-up Alarm Stop
+    icon: mdi:alarm-off
+    mode: single
+    description: Cancel the wake-up and any snooze, stop the speaker, clear ringing. Leaves the lights as they are.
+    sequence:
+      - action: script.turn_off
+        target:
+          entity_id: script.wakeup_alarm
+        continue_on_error: true
+      - action: timer.cancel
+        target:
+          entity_id: timer.wakeup_alarm_snooze
+        continue_on_error: true
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.wakeup_alarm_ringing
+      - action: media_player.media_stop
+        target:
+          entity_id: media_player.bedroom_speaker
+        continue_on_error: true
+      - action: notify.mobile_app_your_phone
+        data:
+          message: clear_notification
+          data:
+            tag: wakeup-alarm
+        continue_on_error: true
+
+  wakeup_alarm_snooze:
+    alias: Wake-up Alarm Snooze
+    icon: mdi:alarm-snooze
+    mode: single
+    description: Snooze for the number of minutes in input_number.wakeup_alarm_snooze_minutes (default 9).
+    sequence:
+      - action: script.turn_off
+        target:
+          entity_id: script.wakeup_alarm
+        continue_on_error: true
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.wakeup_alarm_ringing
+      - action: media_player.media_stop
+        target:
+          entity_id: media_player.bedroom_speaker
+        continue_on_error: true
+      - action: timer.start
+        target:
+          entity_id: timer.wakeup_alarm_snooze
+        data:
+          duration: "{{ states('input_number.wakeup_alarm_snooze_minutes') | int(9) * 60 }}"
+
+  wakeup_alarm_test:
+    alias: Wake-up Alarm Test
+    icon: mdi:test-tube
+    mode: single
+    description: One-tap test of the alarm. Don't run it late at night.
+    sequence:
+      - action: script.wakeup_alarm
+
+# --------------------------------------------------------------------------- automations
+automation:
+  - id: wakeup_alarm
+    alias: Wake-up Alarm
+    description: >-
+      Fires script.wakeup_alarm at the weekday or weekend time when the alarm is enabled, or at
+      the Tomorrow Only time when that is armed. Tomorrow Only replaces the regular time for the
+      next occurrence of that one-off time (today if the time is still ahead when it is turned on
+      or changed, otherwise tomorrow). After that time passes (whether the alarm rings or is
+      skipped) Tomorrow Only turns itself off. The target date is kept for the rest of that
+      calendar day so a later regular time does not also ring. Skip tomorrow also suppresses the
+      one-off and clears both flags.
+      To keep the alarm quiet when you're away, add a state condition on your person entity or a
+      vacation-mode helper next to each `script.wakeup_alarm` call below.
+    mode: queued
+    max: 5
+    triggers:
+      - trigger: time
+        at: input_datetime.wakeup_alarm_weekday
+        id: weekday
+      - trigger: time
+        at: input_datetime.wakeup_alarm_weekend
+        id: weekend
+      - trigger: time
+        at: input_datetime.wakeup_alarm_once_time
+        id: once
+    conditions: []
+    actions:
+      - choose:
+          # ---- the one-time alarm fired
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.id == 'once' }}"
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {% set d = states('input_text.wakeup_alarm_once_date') %}
+                      {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                      {{ (states('input_boolean.wakeup_alarm_once_enabled') == 'on') and (d == now().date().isoformat() or (d in ['', 'unknown', 'unavailable'] and now().strftime('%H:%M') == t)) }}
+                then:
+                  - action: input_boolean.turn_off
+                    target:
+                      entity_id: input_boolean.wakeup_alarm_once_enabled
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                        state: "on"
+                    then:
+                      - action: input_boolean.turn_off
+                        target:
+                          entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                    else:
+                      - if:
+                          - condition: state
+                            entity_id: input_boolean.wakeup_alarm_enabled
+                            state: "on"
+                        then:
+                          - action: script.wakeup_alarm
+          # ---- the regular weekday/weekend alarm fired
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {% set wd = now().weekday() %}
+                  {% if wd >= 5 %}{{ trigger.id == 'weekend' }}{% else %}{{ trigger.id == 'weekday' }}{% endif %}
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: "{{ states('input_text.wakeup_alarm_once_date') == now().date().isoformat() }}"
+                then:
+                  # A one-off is armed for today: it replaces the regular alarm.
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                          {{ states('input_boolean.wakeup_alarm_once_enabled') == 'on' and now().strftime('%H:%M') <= t }}
+                    then: []
+                    else:
+                      - if:
+                          - condition: template
+                            value_template: >-
+                              {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                              {{ states('input_boolean.wakeup_alarm_once_enabled') == 'on' and now().strftime('%H:%M') > t }}
+                        then:
+                          - action: input_boolean.turn_off
+                            target:
+                              entity_id: input_boolean.wakeup_alarm_once_enabled
+                      - if:
+                          - condition: state
+                            entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                            state: "on"
+                        then:
+                          - action: input_boolean.turn_off
+                            target:
+                              entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                else:
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.wakeup_alarm_enabled
+                        state: "on"
+                    then:
+                      - if:
+                          - condition: state
+                            entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                            state: "on"
+                        then:
+                          - action: input_boolean.turn_off
+                            target:
+                              entity_id: input_boolean.wakeup_alarm_skip_tomorrow
+                        else:
+                          - action: script.wakeup_alarm
+
+  - id: wakeup_alarm_once_arm
+    alias: Wake-up Alarm Tomorrow Only Arm
+    description: >-
+      When Tomorrow Only is turned on or its time is changed, set the hidden target date to the
+      next occurrence of that time: today if the time is still ahead of the clock, otherwise
+      tomorrow. Turning the switch off before that time clears the date so the regular schedule
+      is used. After the one-off time has already been reached on its target day the date is left
+      in place so a later regular time that same morning does not also ring. On Home Assistant
+      start or automation reload, if Tomorrow Only is still on and its target time has already
+      passed, it is turned off.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.wakeup_alarm_once_enabled
+        to: "on"
+        id: "on"
+      - trigger: state
+        entity_id: input_boolean.wakeup_alarm_once_enabled
+        to: "off"
+        id: "off"
+      - trigger: state
+        entity_id: input_datetime.wakeup_alarm_once_time
+        id: time
+      - trigger: homeassistant
+        event: start
+        id: start
+      - trigger: event
+        event_type: automation_reloaded
+        id: reload
+    conditions: []
+    actions:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.id == 'off' }}"
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {% set d = states('input_text.wakeup_alarm_once_date') %}
+                      {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                      {{ not (d == now().date().isoformat() and now().strftime('%H:%M') >= t) }}
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.wakeup_alarm_once_date
+                    data:
+                      value: ""
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.id in ['on', 'time'] }}"
+            sequence:
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.wakeup_alarm_once_enabled
+                    state: "on"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.wakeup_alarm_once_date
+                    data:
+                      value: >-
+                        {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                        {{ now().date().isoformat() if now().strftime('%H:%M') < t else (now() + timedelta(days=1)).date().isoformat() }}
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.id in ['start', 'reload'] }}"
+            sequence:
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.wakeup_alarm_once_enabled
+                    state: "on"
+                then:
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {% set d = states('input_text.wakeup_alarm_once_date') %}
+                          {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                          {{ d == now().date().isoformat() and now().strftime('%H:%M') > t }}
+                    then:
+                      - action: input_boolean.turn_off
+                        target:
+                          entity_id: input_boolean.wakeup_alarm_once_enabled
+                    else:
+                      - if:
+                          - condition: template
+                            value_template: >-
+                              {% set d = states('input_text.wakeup_alarm_once_date') %}
+                              {{ d not in ['', 'unknown', 'unavailable'] and d[:10] < now().date().isoformat() }}
+                        then:
+                          - action: input_boolean.turn_off
+                            target:
+                              entity_id: input_boolean.wakeup_alarm_once_enabled
+                        else:
+                          - if:
+                              - condition: template
+                                value_template: "{{ states('input_text.wakeup_alarm_once_date') in ['', 'unknown', 'unavailable'] }}"
+                            then:
+                              - action: input_text.set_value
+                                target:
+                                  entity_id: input_text.wakeup_alarm_once_date
+                                data:
+                                  value: >-
+                                    {% set t = states('input_datetime.wakeup_alarm_once_time')[:5] %}
+                                    {{ now().date().isoformat() if now().strftime('%H:%M') < t else (now() + timedelta(days=1)).date().isoformat() }}
+
+  - id: wakeup_alarm_snooze_finished
+    alias: Wake-up Alarm Snooze Finished
+    description: When the snooze timer finishes, run the wake-up again if the alarm is still enabled.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: timer.wakeup_alarm_snooze
+        from: active
+        to: idle
+    conditions:
+      - condition: state
+        entity_id: input_boolean.wakeup_alarm_enabled
+        state: "on"
+    actions:
+      - action: script.wakeup_alarm
+
+  - id: wakeup_alarm_speaker_pause_snoozes
+    alias: Wake-up Alarm Speaker Pause Snoozes
+    description: If the speaker is paused or turned off while the alarm is ringing, treat that as a snooze (the play/pause button on the speaker).
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: media_player.bedroom_speaker
+        to: paused
+      - trigger: state
+        entity_id: media_player.bedroom_speaker
+        to: "off"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.wakeup_alarm_ringing
+        state: "on"
+      # Ignore the speaker settling right after the alarm starts.
+      - condition: template
+        value_template: "{{ (now() - states.input_boolean.wakeup_alarm_ringing.last_changed).total_seconds() > 15 }}"
+    actions:
+      - action: script.wakeup_alarm_snooze
+
+  - id: wakeup_alarm_auto_reset
+    alias: Wake-up Alarm Auto-reset After 30 Minutes
+    description: Clears the ringing flag if it has been on for 30 minutes, so other automations don't think the alarm is still ringing. Does not stop music or lights.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.wakeup_alarm_ringing
+        to: "on"
+        for:
+          minutes: 30
+    conditions: []
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.wakeup_alarm_ringing
+
+  - id: wakeup_alarm_notification_actions
+    alias: Wake-up Alarm Notification Actions
+    description: Handle the Stop and Snooze buttons on the alarm's phone notification. They only work while the alarm is ringing or snoozed.
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: WAKEUP_ALARM_STOP
+        id: stop
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: WAKEUP_ALARM_SNOOZE
+        id: snooze
+    conditions:
+      - condition: or
+        conditions:
+          - condition: state
+            entity_id: input_boolean.wakeup_alarm_ringing
+            state: "on"
+          - condition: state
+            entity_id: timer.wakeup_alarm_snooze
+            state: active
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: stop
+            sequence:
+              - action: script.wakeup_alarm_stop
+          - conditions:
+              - condition: trigger
+                id: snooze
+            sequence:
+              - action: script.wakeup_alarm_snooze

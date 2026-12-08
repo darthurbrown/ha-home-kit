@@ -1,0 +1,83 @@
+blueprint:
+  name: Wireless button toggles two lights together
+  description: |
+    A single press on a wireless button (an `event` entity) turns **both** lights or
+    switches off if **either** one is on, otherwise turns both on. This keeps the pair in
+    sync even if one was turned on separately. Example: one button for the front and side
+    door lights.
+
+
+    Press types come from the `event_type` attribute of the button's event entity. Unavailable
+    and unknown states are ignored. Runs queued so rapid presses are not lost.
+  domain: automation
+  author: David A Brown
+  input:
+    button_event:
+      name: Button event entity
+      selector:
+        entity:
+          filter:
+            - domain: event
+    event_type:
+      name: Event type that triggers the action
+      default: press
+      selector:
+        text:
+    first_light:
+      name: First light or switch
+      selector:
+        entity:
+          filter:
+            - domain:
+                - light
+                - switch
+    second_light:
+      name: Second light or switch
+      selector:
+        entity:
+          filter:
+            - domain:
+                - light
+                - switch
+
+mode: queued
+max: 5
+
+variables:
+  wanted_event_type: !input event_type
+  first_light: !input first_light
+  second_light: !input second_light
+
+triggers:
+  - trigger: state
+    entity_id: !input button_event
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state is not none and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == wanted_event_type }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: !input first_light
+                state: "on"
+              - condition: state
+                entity_id: !input second_light
+                state: "on"
+        sequence:
+          - action: homeassistant.turn_off
+            target:
+              entity_id:
+                - "{{ first_light }}"
+                - "{{ second_light }}"
+    default:
+      - action: homeassistant.turn_on
+        target:
+          entity_id:
+            - "{{ first_light }}"
+            - "{{ second_light }}"

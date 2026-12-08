@@ -1,0 +1,26 @@
+# Simple controls card for the wake-up alarm. Paste into a dashboard card's YAML editor.
+type: entities
+title: Wake-up Alarm
+entities:
+  - entity: input_boolean.wakeup_alarm_enabled
+  - entity: input_datetime.wakeup_alarm_weekday
+  - entity: input_datetime.wakeup_alarm_weekend
+  - entity: input_boolean.wakeup_alarm_skip_tomorrow
+  - type: section
+    label: Tomorrow Only
+  - entity: input_boolean.wakeup_alarm_once_enabled
+  - entity: input_datetime.wakeup_alarm_once_time
+  - type: section
+    label: Sound
+  - entity: input_text.wakeup_alarm_music
+  - entity: input_number.wakeup_alarm_volume_start
+  - entity: input_number.wakeup_alarm_volume_final
+  - entity: input_number.wakeup_alarm_snooze_minutes
+  - type: section
+    label: Test
+  - entity: script.wakeup_alarm_test
+    name: Run a test alarm
+  - entity: script.wakeup_alarm_stop
+    name: Stop
+  - entity: script.wakeup_alarm_snooze
+    name: Snooze

@@ -1,0 +1,165 @@
+# Consumption subview for the load card (Back button, 24 h energy graph, rolling statistics, 48 h graph)
+# Placeholders (find/replace before use; do NOT use {{ }} for placeholders):
+#   __ENERGY__  energy sensor (kWh, total_increasing)
+#   __NAME__  title
+#   __PATH__  subview path segment
+#   __BACK_PATH__  where Back returns to
+#   __ICON__, __COLOR__ as in the load card
+# Needs: card-mod; input_text.dashboard_on_shade / dashboard_press_shade helpers (see ../README.md)
+#
+title: __NAME__
+path: __PATH__
+icon: __ICON__
+type: sections
+subview: true
+back_path: __BACK_PATH__
+max_columns: 1
+dense_section_placement: true
+sections:
+- type: grid
+  cards:
+  - type: button
+    name: Back
+    icon: mdi:arrow-left
+    show_name: true
+    show_icon: true
+    tap_action:
+      action: navigate
+      navigation_path: __BACK_PATH__
+    hold_action:
+      action: navigate
+      navigation_path: __BACK_PATH__
+    grid_options:
+      columns: 6
+      rows: 1
+    card_mod:
+      style: |
+        :host { height: 28px !important; min-height: 28px !important; align-self: start; }
+        ha-card {
+          background: rgba(3,169,244,0.12);
+          transition: background-color .15s, transform .12s, box-shadow .2s;
+          border-radius: 20px;
+          --mdc-icon-size: 21px;
+          height: 28px !important;
+          min-height: 28px !important;
+          max-height: 28px !important;
+          padding: 0 10px !important;
+          display: flex !important;
+          flex-direction: row !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          gap: 6px;
+          box-sizing: border-box;
+          text-align: left;
+          overflow: hidden;
+          font-size: 14px;
+          line-height: 1;
+          font-weight: 650;
+        }
+        ha-card:active { background-color: {{ states('input_text.dashboard_press_shade') }} !important; transform: scale(0.98); }
+        ha-state-icon {
+          width: 21px !important;
+          height: 21px !important;
+          max-width: 21px !important;
+          max-height: 21px !important;
+          flex: 0 0 21px;
+          --mdc-icon-size: 21px !important;
+          margin: 0 !important;
+          line-height: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        ha-state-icon + span {
+          margin: 0 !important;
+          margin-top: 0 !important;
+          line-height: 1 !important;
+          white-space: nowrap;
+          font-weight: 650;
+          overflow: visible;
+        }
+        :host(:active) ha-state-icon,
+        ha-card:focus-visible ha-state-icon { transform: none !important; }
+  - type: heading
+    heading: Consumption
+    heading_style: title
+    icon: mdi:lightning-bolt
+  - type: statistics-graph
+    title: Last 24 hours
+    entities:
+    - entity: __ENERGY__
+      name: Energy
+    days_to_show: 1
+    period: hour
+    stat_types:
+    - change
+    chart_type: line
+    min_y_axis: 0
+    hide_legend: true
+    grid_options:
+      columns: 12
+      rows: 6
+  - type: statistic
+    entity: __ENERGY__
+    stat_type: change
+    name: Total Energy
+    icon: mdi:lightning-bolt
+    period:
+      rolling_window:
+        duration:
+          hours: 24
+    grid_options:
+      columns: 6
+  - type: statistic
+    entity: __POWER__
+    stat_type: mean
+    name: Average
+    icon: mdi:chart-timeline-variant
+    period:
+      rolling_window:
+        duration:
+          hours: 24
+    grid_options:
+      columns: 6
+  - type: statistic
+    entity: __POWER__
+    stat_type: max
+    name: Max
+    icon: mdi:arrow-up-bold
+    period:
+      rolling_window:
+        duration:
+          hours: 24
+    grid_options:
+      columns: 6
+  - type: statistic
+    entity: __POWER__
+    stat_type: min
+    name: Min
+    icon: mdi:arrow-down-bold
+    period:
+      rolling_window:
+        duration:
+          hours: 24
+    grid_options:
+      columns: 6
+  - type: heading
+    heading: Last 48 hours
+    heading_style: title
+    icon: mdi:chart-line
+  - type: statistics-graph
+    title: Last 48 hours
+    entities:
+    - entity: __ENERGY__
+      name: Energy
+    days_to_show: 2
+    period: hour
+    stat_types:
+    - change
+    chart_type: line
+    min_y_axis: 0
+    hide_legend: true
+    grid_options:
+      columns: 12
+      rows: 6

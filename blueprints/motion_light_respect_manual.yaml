@@ -1,0 +1,149 @@
+blueprint:
+  name: Motion light that respects manual on
+  description: |
+    Turns a light or switch on when a motion sensor fires (optionally only after dark),
+    then turns it off again once the sensor has been clear for a delay.
+
+    A helper flag remembers "motion turned it on". If the light was already on and the
+    flag is off (you turned it on yourself, for example with a wall button), motion leaves
+    it alone and it never turns off on you.
+
+
+    **How it works**
+
+    1. Motion goes on (after dark, if enabled). If the light is already on and the flag is
+    off, stop. Otherwise turn the light on, set the flag, and wait for the sensor to be
+    clear for the off delay.
+
+    2. The automation runs in `restart` mode, so every new motion pulse restarts the
+    countdown. This matters for sensors such as NVR cameras that send motion as repeating
+    on/off pulses. The flag lives in the helper, so a restart keeps the "motion turned it
+    on" state.
+
+    3. When the delay ends, if the flag is still on, clear it and turn the light off.
+
+    4. If the light turns off by any other means, the flag is cleared.
+
+
+    The darkness check only gates the motion trigger. The turn-off still happens if the sun
+    comes up during the countdown.
+
+
+    Known limit: a countdown is lost if Home Assistant restarts or automations are reloaded
+    while it is running. The light would stay on with the flag set until the next motion
+    pulse starts a new countdown.
+  domain: automation
+  author: David A Brown
+  input:
+    motion_sensor:
+      name: Motion sensor
+      description: Binary sensor that turns on when motion is detected (for example an ONVIF camera or NVR motion sensor, a PIR, or a BLE motion sensor).
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    target_light:
+      name: Light or switch
+      description: The light or switch to control.
+      selector:
+        entity:
+          filter:
+            - domain:
+                - light
+                - switch
+    motion_flag:
+      name: Motion-turned-it-on flag
+      description: >
+        An input_boolean helper, dedicated to this automation. Create one under
+        Settings > Devices & services > Helpers > Toggle. Do not share it between automations.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    off_delay:
+      name: Off delay
+      description: How long the sensor must be clear before the light is turned off. Each new motion restarts the countdown.
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
+    only_after_dark:
+      name: Only after dark
+      description: When on, motion only turns the light on while sun.sun is below the horizon.
+      default: true
+      selector:
+        boolean:
+
+mode: restart
+
+variables:
+  only_after_dark: !input only_after_dark
+
+triggers:
+  - trigger: state
+    entity_id: !input motion_sensor
+    to: "on"
+    id: motion
+  - trigger: state
+    entity_id: !input target_light
+    to: "off"
+    id: light_off
+
+conditions:
+  - condition: or
+    conditions:
+      - condition: trigger
+        id: light_off
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: motion
+          - condition: template
+            value_template: "{{ (not only_after_dark) or is_state('sun.sun', 'below_horizon') }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: light_off
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input motion_flag
+      - conditions:
+          - condition: trigger
+            id: motion
+        sequence:
+          - if:
+              - condition: state
+                entity_id: !input target_light
+                state: "on"
+              - condition: state
+                entity_id: !input motion_flag
+                state: "off"
+            then:
+              - stop: Light was already on and was not turned on by motion
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input target_light
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input motion_flag
+          - wait_for_trigger:
+              - trigger: state
+                entity_id: !input motion_sensor
+                to: "off"
+                for: !input off_delay
+          - if:
+              - condition: state
+                entity_id: !input motion_flag
+                state: "on"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input motion_flag
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: !input target_light

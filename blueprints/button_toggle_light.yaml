@@ -1,0 +1,55 @@
+blueprint:
+  name: Wireless button toggles a light or switch
+  description: |
+    A single press on a wireless button (an `event` entity, for example one button of a
+    Shelly BLU 4-Button Switch via BTHome) toggles a light or switch.
+    Double, triple, and long presses do nothing unless you change the event type below.
+
+
+    Press types come from the `event_type` attribute of the button's event entity
+    (`press`, `double_press`, `triple_press`, `long_press` for BTHome buttons). Unavailable
+    and unknown states are ignored. Runs queued so rapid presses are not lost.
+  domain: automation
+  author: David A Brown
+  input:
+    button_event:
+      name: Button event entity
+      description: The event entity for one button.
+      selector:
+        entity:
+          filter:
+            - domain: event
+    event_type:
+      name: Event type that triggers the toggle
+      default: press
+      selector:
+        text:
+    target_light:
+      name: Light or switch to toggle
+      selector:
+        entity:
+          filter:
+            - domain:
+                - light
+                - switch
+
+mode: queued
+max: 5
+
+variables:
+  wanted_event_type: !input event_type
+
+triggers:
+  - trigger: state
+    entity_id: !input button_event
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state is not none and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == wanted_event_type }}"
+
+actions:
+  - action: homeassistant.toggle
+    target:
+      entity_id: !input target_light
