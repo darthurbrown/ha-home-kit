@@ -6,6 +6,10 @@ One person, one house, a lot of devices. These are the pieces of that setup that
 
 The house runs on Home Assistant with solar and battery monitoring, Shelly relays and meters, WLED, IP cameras behind an NVR, a wall-mounted tablet dashboard, and Sonos. The setup work is done in chat with three Grok Bot agents: a lead agent for home automation, one for the daily briefing, and one for household tasks. The lead agent reads the live system, proposes a change, and only changes anything after approval, with a backup and rollback note for each change. This repo is the shareable output of that work, with everything personal stripped out.
 
+## Also by me: Domino
+
+**[Domino for Home Assistant](https://github.com/darthurbrown/ha-domino)** is a read-only dependency and impact map: it shows what falls over when one device does. Version 1.0 is out now. It is a companion to [Spook's X-ray](https://spook.boo/xray).
+
 > Screenshots: _placeholders, add your own._
 >
 > - `docs/images/wall-dashboard.png`
